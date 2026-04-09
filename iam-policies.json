@@ -1,0 +1,122 @@
+{
+  "management_account_policy": {
+    "description": "Attach this policy to the IAM user/role running the script in the management account",
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AssumeRoleInMemberAccounts",
+          "Effect": "Allow",
+          "Action": "sts:AssumeRole",
+          "Resource": "arn:aws:iam::*:role/OrganizationAccountAccessRole"
+        }
+      ]
+    }
+  },
+  "target_account_role_policy": {
+    "description": "This should be attached to OrganizationAccountAccessRole (or custom role) in target accounts",
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "SecurityGroupAuditPermissions",
+          "Effect": "Allow",
+          "Action": [
+            "ec2:DescribeSecurityGroups",
+            "ec2:DescribeSecurityGroupRules",
+            "ec2:DescribeInstances",
+            "ec2:DescribeNetworkInterfaces",
+            "ec2:DescribeRegions"
+          ],
+          "Resource": "*"
+        },
+        {
+          "Sid": "ResourceAttachmentDiscovery",
+          "Effect": "Allow",
+          "Action": [
+            "rds:DescribeDBInstances",
+            "rds:DescribeDBClusters",
+            "elasticloadbalancing:DescribeLoadBalancers",
+            "elasticloadbalancing:DescribeTargetGroups",
+            "lambda:ListFunctions",
+            "lambda:GetFunction"
+          ],
+          "Resource": "*"
+        },
+        {
+          "Sid": "RemediationPermissions",
+          "Effect": "Allow",
+          "Action": [
+            "ec2:DeleteSecurityGroup",
+            "ec2:RevokeSecurityGroupIngress",
+            "ec2:RevokeSecurityGroupEgress"
+          ],
+          "Resource": "*",
+          "Condition": {
+            "StringNotEquals": {
+              "ec2:ResourceTag/Name": "default"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "target_account_trust_policy": {
+    "description": "Trust policy for OrganizationAccountAccessRole to allow management account to assume it",
+    "note": "Replace 111111111111 with your management account ID",
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "arn:aws:iam::111111111111:root"
+          },
+          "Action": "sts:AssumeRole",
+          "Condition": {
+            "StringEquals": {
+              "sts:ExternalId": "optional-external-id"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "minimal_readonly_policy": {
+    "description": "Use this for audit-only (no remediation) - most restrictive",
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "ReadOnlyAudit",
+          "Effect": "Allow",
+          "Action": [
+            "ec2:DescribeSecurityGroups",
+            "ec2:DescribeInstances",
+            "ec2:DescribeNetworkInterfaces",
+            "ec2:DescribeRegions",
+            "rds:DescribeDBInstances",
+            "elasticloadbalancing:DescribeLoadBalancers"
+          ],
+          "Resource": "*"
+        }
+      ]
+    }
+  },
+  "cloudshell_policy": {
+    "description": "Additional policy for CloudShell users (usually already have this)",
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "CloudShellAccess",
+          "Effect": "Allow",
+          "Action": [
+            "cloudshell:*"
+          ],
+          "Resource": "*"
+        }
+      ]
+    }
+  }
+}
